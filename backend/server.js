@@ -16,7 +16,7 @@ const PORT = process.env.PORT || 8000;
 
 const allowedOrigins = [
   "http://localhost:5173",
-  "https://beautycorner-theta.vercel.app",
+  "https://beautycorner-pk.vercel.app",
 ];
 
 const io = new Server(server, {
