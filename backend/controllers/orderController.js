@@ -14,8 +14,11 @@ const parsePositiveNumber = (val) => {
 
 const notifyAdminPhone = async (req, order) => {
   try {
-    const topic = process.env.NTFY_TOPIC;
-    if (!topic) return;
+    const topic = process.env.NTFY_TOPIC?.trim();
+    if (!topic) {
+      console.warn("[ntfy] NTFY_TOPIC is missing");
+      return;
+    }
 
     const shortId = order._id.toString().slice(-6).toUpperCase();
     const customerName =
@@ -24,18 +27,25 @@ const notifyAdminPhone = async (req, order) => {
       `${req.user?.firstName || ""} ${req.user?.lastName || ""}`.trim() ||
       "Customer";
     const total = order.amount ?? 0;
-    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
 
-    await fetch(`https://ntfy.sh/${topic}`, {
+    const headers = {
+      Title: `New ${order.paymentMethod} Order #${shortId}`,
+      Priority: "high",
+      Tags: "shopping_bags",
+    };
+
+    if (process.env.FRONTEND_URL?.startsWith("https://")) {
+      headers.Click = `${process.env.FRONTEND_URL.trim()}/admin/orders`;
+    }
+
+    const response = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
       method: "POST",
-      headers: {
-        Title: `New ${order.paymentMethod} Order #${shortId}`,
-        Priority: "high",
-        Tags: "shopping_bags",
-        Click: `${frontendUrl}/admin/orders`,
-      },
+      headers,
       body: `${customerName} - Rs. ${total} (${order.status})`,
     });
+
+    const responseText = await response.text();
+    console.log("[ntfy] Response:", response.status, responseText);
   } catch (error) {
     console.error("[OrderController] Failed to send ntfy phone push:", error);
   }
@@ -406,3 +416,6 @@ export const updateOrderStatus = async (req, res) => {
 };
 
 export { SUPPORTED_METHODS };
+```[cite: 12]
+
+Paste this into `backend/controllers/orderController.js`, push to GitHub, wait for Render to show **Live** in **Deploys**, place a test order, and check **Logs** for `[ntfy] Response:`[cite: 10, 11, 12].
