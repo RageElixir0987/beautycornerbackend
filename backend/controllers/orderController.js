@@ -416,6 +416,3 @@ export const updateOrderStatus = async (req, res) => {
 };
 
 export { SUPPORTED_METHODS };
-```[cite: 12]
-
-Paste this into `backend/controllers/orderController.js`, push to GitHub, wait for Render to show **Live** in **Deploys**, place a test order, and check **Logs** for `[ntfy] Response:`[cite: 10, 11, 12].
