@@ -12,6 +12,35 @@ const parsePositiveNumber = (val) => {
   return Number.isNaN(num) ? null : num;
 };
 
+const notifyAdminPhone = async (req, order) => {
+  try {
+    const topic = process.env.NTFY_TOPIC;
+    if (!topic) return;
+
+    const shortId = order._id.toString().slice(-6).toUpperCase();
+    const customerName =
+      order.shippingAddress?.fullName ||
+      order.shippingAddress?.name ||
+      `${req.user?.firstName || ""} ${req.user?.lastName || ""}`.trim() ||
+      "Customer";
+    const total = order.amount ?? 0;
+    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+
+    await fetch(`https://ntfy.sh/${topic}`, {
+      method: "POST",
+      headers: {
+        Title: `New ${order.paymentMethod} Order #${shortId}`,
+        Priority: "high",
+        Tags: "shopping_bags",
+        Click: `${frontendUrl}/admin/orders`,
+      },
+      body: `${customerName} - Rs. ${total} (${order.status})`,
+    });
+  } catch (error) {
+    console.error("[OrderController] Failed to send ntfy phone push:", error);
+  }
+};
+
 const emitNewOrderNotification = (req, order) => {
   const io = req.app.get("io");
   console.log("[OrderController] Emitting new-order. io exists:", Boolean(io));
@@ -152,6 +181,7 @@ export const createCodOrder = async (req, res) => {
     const newOrder = new Order(orderDoc);
     await newOrder.save();
     emitNewOrderNotification(req, newOrder);
+    notifyAdminPhone(req, newOrder);
 
     await Cart.findOneAndUpdate(
       { userId },
@@ -200,6 +230,7 @@ export const initiateWalletOrder = async (req, res) => {
     const newOrder = new Order(orderDoc);
     await newOrder.save();
     emitNewOrderNotification(req, newOrder);
+    notifyAdminPhone(req, newOrder);
 
     return res.status(201).json({
       success: true,
